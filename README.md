@@ -20,6 +20,16 @@ The skill opens with a mandatory **intake** (stage 0): it asks in small batches 
 
 Answers go into `projects/<name>/BRIEF.md` and the agent derives a concrete production spec (word budget, scene count, cast, sets, camera arc, voice plan, render plan, risks). `brief.py check` blocks the story stage until the critical fields are filled. Every later stage stops and shows you the result before moving on: brief, story and facts, voice timing, shot plan, proof stills, draft, final render, QA.
 
+## Which model drives it
+
+The skill is model-agnostic: any agent with shell/file tools, a large context window and vision can run it. What the job actually demands:
+
+- **Direction and project management** (stages 0-5, 8-10): tool use, long context, discipline to follow the stage gates, natural-language writing for the brief and script.
+- **Scene code** (stages 6-7): strong Python generation and debugging against the engine's compact DSL (`plano.py`, `mundo.py`, `cena2d.py`, `som/cena.py`) with spatial and frame-timing reasoning. Blender is driven headless by the engine; no Blender UI or `bpy` knowledge is needed.
+- **Vision** (stages 6-7, 9): the agent must open `prova.jpg`, `sheet-draft.jpg`, `sheet-final.jpg` and the character PNG and judge composition, legibility and defects. A text-only model cannot close the loop.
+
+On OpenCode Go a practical split: `deepseek-v4.1-flash` as the main director (vision, 1M context, cheap), `glm-5.3` via the `code` route for scene files and debugging, `gemini-4-argon` or `qwen3.8-flash` for visual checks. If one model does everything, it must be vision-capable; `deepseek-v4.1-flash` runs the whole pipeline solo.
+
 ## Requirements
 
 - **Python 3.10+** (Homebrew `python3.12` on macOS; the system python3 is too old)

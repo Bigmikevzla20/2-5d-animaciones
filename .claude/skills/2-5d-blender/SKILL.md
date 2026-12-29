@@ -16,6 +16,10 @@ Commands (use a Python 3.10+, e.g. `python3.12`):
 
 Run `S` with no arguments for the command list. After `S setup --install`, use the Python it prints for every later command. In this repo, projects live in `projects/<slug>`.
 
+## Model team (optional)
+
+The workflow is model-agnostic. If the agent can delegate, keep intake, creative direction, approvals and delivery in the main session, and delegate the scene code (`plano.py`, `mundo.py`, `cena2d.py`, `som/cena.py`) and its debugging to the strongest coding model, handing it the brief, `references/engine.md`, the example scenes and the exact word frames. Every proof and sheet must be inspected by a vision-capable model: open the images yourself or have a vision model list defects against `references/directing.md`. Never approve stills you have not looked at.
+
 ## 0. Intake (ask first, then stop)
 
 Read `references/intake.md`. This is not optional: the film is only as specific as the answers.
