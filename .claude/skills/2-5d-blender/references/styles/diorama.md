@@ -39,6 +39,22 @@ Reference studied (structure only, never copy its scripts, frames or audio): the
 - Cut shots 2 frames before the first word of the new idea. Keep something moving to the last word (bubbles, camera, water shimmer, a prop rising).
 - Objects can pop in (short scale up), rise/fall, spin, or be revealed by the camera; keep one action per idea.
 
+## Richness bar (how a finished diorama shot should move)
+
+The locked look is the floor, not the ceiling. A single-key camera or a static hold reads like a slide show. Unless the brief asks for stillness, every shot should have:
+
+- **A real camera move:** push-in, pull-back reveal, crane down into a cutaway, or a slow orbit (`orbit_camera`). Change angle between shots; never repeat the same framing twice in a row. Land the move on the idea's key word.
+- **A primary action timed to the voice:** something enters, drops, fills, rises, tilts, expands or switches on the word (wind-up 6 to 20 frames, arrive on the word) using `wf()` / `sent_q0()`.
+- **Secondary motion so nothing ever freezes:** floating `bob`, `bubbles`, a fish swimming with `orbit_obj`, drifting clouds, a `spin`ning element or a `pulse` on the stressed number. At least one ambient mover per shot, alive from the first frame to the last.
+- **Layered depth:** a foreground prop near the lens, the hero diorama in the middle, a far backdrop; optional 3D `arrow`s or `river_path` dots that draw the concept.
+- **Analogy cuts:** when the idea is invisible (density, layers, flow, percentages), cut on the key word to a physical object that shows it (beaker, coffee glass, stack, balance). Match the two compositions so the jump reads.
+- **A reveal or zoom-out:** pull back from the object to the bigger picture (map, basin, container) or push in to the detail at the turn.
+- **No dead air:** if a sentence runs longer than about 3 seconds on the same object, add a second beat (second camera move, new label, object state change) or split the shot.
+
+Fast helpers in `diorama_lib`: `orbit_camera`, `orbit_obj`, `bob`, `pulse`, `spin`, `bubbles`, `arrow`, `river_path`, `visible`, `pop_in`, `animate`, plus the geometry set (`terrain_block`, `stacked_layers` with optional translucent liquids `(color, frac, alpha)`, `water_slab`, `tree`, `fish`, `add_*`). You are **not limited to these helpers**: `shots.py` runs inside Blender, so you can `import bpy` and build any custom geometry, materials, per-frame loops, shape keys or drivers you want, as long as the shot keeps the look, the caption/label rules and the camera rules. If a reusable helper is added to `diorama_lib.py`, keep it importable without `bpy` at module load and document it here.
+
+Complexity scale: the two-shot starter demo (~6 s, ~200 frames) is the smallest useful film; a 45 to 60 s explainer can hold 6 to 10 shots, cutaway transitions, physical analogies, moving maps and animated infographics. A richer shot is still a normal Python build function: more objects, more keys, more beats, not a different engine. If the machine is slow, reduce `res`/`samples` in proof/draft and keep the final as is.
+
 ## Sound
 
 - Voice forward; light music bed ducked under speech; soft SFX only on visible actions. In this style the driver mixes the voice at -14 LUFS (two-pass loudnorm) and pads it to the full film length. If the project has a `som/mix.wav` (from the engine sound stage) the driver uses it instead.
@@ -78,13 +94,15 @@ $D qa projects/my-story                    # size, frames, black/frozen, loudnes
 - `reset()`, `render_settings(res=1.0, samples=24)`
 - `daylight(sky_color=SKY, sky_strength=0.65, sun_energy=2.4, sun_rot=(52, 8, -38), fill=60)`; pieces `sky()`, `sunlight()`, `area_fill()`
 - `material(name, color, roughness=0.6, metallic=0.0, alpha=1.0, emission=0.0)`
-- `terrain_material(name, stops, zmin, zmax)` — height-banded colour ramp: stops `[(0..1, colour), ...]`
-- `terrain_block(name, w, d, res, height, z_bottom=-1.15, mat=..., base_mat=...)` — closed cutaway block with soil skirt
+- `terrain_material(name, stops, zmin, zmax)` - height-banded colour ramp: stops `[(0..1, colour), ...]`
+- `terrain_block(name, w, d, res, height, z_bottom=-1.15, mat=..., base_mat=...)` - closed cutaway block with soil skirt
 - `add_box(name, size, loc, mat, bevel, rot)`, `add_cyl(name, radius, depth, loc, mat, verts, bevel, rot)`, `add_sphere(...)`, `add_ico(...)`, `add_cone(...)`
-- `stacked_layers(name, radius, height, layers=[(colour, frac), ...], loc)` — glass beaker/coffee analogy with rim, bottom and liquids
+- `stacked_layers(name, radius, height, layers=[(colour, frac[, alpha]), ...], loc)` - glass beaker/coffee analogy with rim, bottom and liquids (alpha < 1 makes a translucent liquid)
 - `water_slab(...)`, `tree(name, loc, scale)`, `fish(name, loc, scale, color, facing)`, `empty(name, loc)`
-- `key_camera([(frame, pos, target, lens), ...])`
+- `key_camera([(frame, pos, target, lens), ...])`, `orbit_camera(q0, q1, center, radius, angle0, angle1, height0, height1, target, lens0, lens1, steps)`
 - `animate(obj, 'location'|'scale'|..., [(frame, value), ...])`, `visible(obj, q0, q1=None)`, `pop_in(obj, q, dur=8)`
+- `bob(obj, amp, period, q0, q1)`, `pulse(obj, scale, q0, q1)`, `spin(obj, axis, turns, q0, q1)`, `orbit_obj(obj, center, radius, angle0, angle1, q0, q1)`
+- `bubbles(name, origin, n, radius, spread, rise, q0, q1)`, `arrow(name, start, end, color, thickness, head)`, `river_path(name, points, width)`
 
 `scripts/diorama/render_blender.py` renders one shot's frames headless and skips existing files (resume); `overlay.py` composites captions, labels and watermark and builds contact sheets with Pillow (Windows-safe unicode paths).
 
@@ -97,6 +115,7 @@ $D qa projects/my-story                    # size, frames, black/frozen, loudnes
 5. Are hands/feet/geometry clean (no floating sheets, no stray particles above rims, no z-fighting)?
 6. Is the camera angle different from the previous shot, and does the move land on the word?
 7. Is the palette the style's (bright cyan fresh water, deep cobalt, green land, beige soil/plinth, clean sky) with one sun direction?
+8. Is something moving for the whole shot (camera move, bob, bubbles, orbiting prop) and is there at least one action on each key word? No long static hold.
 
 ## What breaks the style
 

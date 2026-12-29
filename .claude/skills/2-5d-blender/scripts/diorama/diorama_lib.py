@@ -357,16 +357,23 @@ def water_slab(name, size=(2.5, 2.5, 0.3), loc=(0, 0, 1.5), color=WATER_TOP, alp
 def stacked_layers(name, radius=0.8, height=2.0, layers=None, loc=(0, 0, 0), glass=True):
     """Cylinder with stacked coloured liquids (beaker / coffee-glass analogy).
 
-    layers = [(color, fraction), ...] from bottom to top. Returns the layer objects.
+    layers = [(color, fraction[, alpha]), ...] from bottom to top. Alpha < 1
+    makes a translucent liquid so submerged objects read through it.
+    Returns the layer objects.
     """
     if layers is None:
         layers = [(WATER_DEEP, 0.5), (WATER_TOP, 0.5)]
     objs = []
     inner_h = height * 0.92
     z = loc[2] - height / 2.0 + 0.03
-    for i, (col, frac) in enumerate(layers):
+    for i, entry in enumerate(layers):
+        if len(entry) == 3:
+            col, frac, alpha = entry
+        else:
+            col, frac = entry
+            alpha = 1.0
         h = inner_h * frac
-        m = material(f"{name}_l{i}", col, roughness=0.2, emission=0.02)
+        m = material(f"{name}_l{i}", col, roughness=0.2, emission=0.02, alpha=alpha)
         objs.append(add_cyl(f"{name}_l{i}", radius=radius * 0.93, depth=h * 0.97,
                             loc=(loc[0], loc[1], z + h / 2.0), mat=m, verts=40, bevel=0.02))
         z += h
@@ -516,3 +523,133 @@ def pop_in(obj, q, dur=8):
         o.scale = base
         o.keyframe_insert("scale", frame=q + dur)
     return obj
+
+
+def bob(obj, amp=0.08, period=60, q0=0, q1=120, phase=0.0, step=None):
+    """Gentle vertical sine bob between q0 and q1 (floating layers, boats, buoys)."""
+    x0, y0, z0 = tuple(obj.location)
+    step = step or max(4, int(period // 8))
+    keys = []
+    q = q0
+    while True:
+        qq = min(q, q1)
+        z = z0 + amp * math.sin(2 * math.pi * (qq - q0) / float(period) + phase)
+        keys.append((qq, (x0, y0, z)))
+        if q >= q1:
+            break
+        q += step
+    animate(obj, "location", keys)
+    return obj
+
+
+def pulse(obj, scale=1.06, q0=0, q1=30):
+    """One smooth scale-up and back between q0 and q1 (emphasis on a word)."""
+    objs = obj if isinstance(obj, (list, tuple)) else [obj]
+    for o in objs:
+        base = tuple(o.scale)
+        big = tuple(c * scale for c in base)
+        animate(o, "scale", [(q0, base), (int((q0 + q1) / 2), big), (q1, base)])
+    return obj
+
+
+def spin(obj, axis="Z", turns=1.0, q0=0, q1=60):
+    """Continuous rotation of an object around Z or Y between q0 and q1."""
+    objs = obj if isinstance(obj, (list, tuple)) else [obj]
+    i = "XYZ".index(axis.upper())
+    for o in objs:
+        base = [float(a) for a in o.rotation_euler]
+        end = list(base)
+        end[i] = base[i] + 2 * math.pi * turns
+        animate(o, "rotation_euler", [(q0, tuple(base)), (q1, tuple(end))])
+    return obj
+
+
+def orbit_obj(obj, center=(0, 0, 0), radius=1.0, angle0=0.0, angle1=180.0, q0=0, q1=60,
+              z=None, steps=6, face=True):
+    """Move an object along a horizontal arc around `center` (fish, boat, particles)."""
+    objs = obj if isinstance(obj, (list, tuple)) else [obj]
+    cx, cy, cz = center
+    for o in objs:
+        zz = cz + (o.location.z - cz if z is None else z)
+        keys, rots = [], []
+        for i in range(steps + 1):
+            t = i / float(steps)
+            a = math.radians(angle0 + (angle1 - angle0) * t)
+            q = int(round(q0 + (q1 - q0) * t))
+            keys.append((q, (cx + radius * math.cos(a), cy + radius * math.sin(a), zz)))
+            rots.append((q, (o.rotation_euler.x, o.rotation_euler.y, a + math.pi / 2.0)))
+        animate(o, "location", keys)
+        if face:
+            animate(o, "rotation_euler", rots)
+    return obj
+
+
+def orbit_camera(q0, q1, center=(0, 0, 0), radius=12.0, angle0=30.0, angle1=50.0,
+                 height0=8.0, height1=None, target=(0, 0, 0.5), lens0=50.0, lens1=None,
+                 steps=4):
+    """Smooth camera arc around `center`. Angles in degrees; 0 = straight in front (-Y),
+    positive swings toward +X. Easy way to get a rich, continuous camera move."""
+    if height1 is None:
+        height1 = height0
+    if lens1 is None:
+        lens1 = lens0
+    keys = []
+    for i in range(steps + 1):
+        t = i / float(steps)
+        a = math.radians(angle0 + (angle1 - angle0) * t)
+        x = center[0] + radius * math.sin(a)
+        y = center[1] - radius * math.cos(a)
+        z = height0 + (height1 - height0) * t
+        keys.append((int(round(q0 + (q1 - q0) * t)), (x, y, z), target,
+                     lens0 + (lens1 - lens0) * t))
+    return key_camera(keys)
+
+
+def bubbles(name, origin=(0, 0, 0), n=8, radius=0.045, spread=0.45, rise=1.1,
+            q0=0, q1=120, color=(0.92, 0.98, 1.0), emission=0.15):
+    """A cluster of small toy bubbles rising from origin between q0 and q1."""
+    m = material(name + "_mat", color, roughness=0.25, emission=emission)
+    out = []
+    for i in range(n):
+        ang = i * 2.399963
+        r = spread * (((i * 37) % 10) + 1) / 11.0
+        x = origin[0] + math.cos(ang) * r
+        y = origin[1] + math.sin(ang) * r
+        z = origin[2] + 0.05 + 0.12 * ((i * 7) % 5)
+        rr = radius * (0.7 + 0.6 * (((i * 13) % 10) / 10.0))
+        b = add_sphere("%s_%d" % (name, i), radius=rr, loc=(x, y, z), mat=m,
+                       segments=12, rings=8)
+        delay = (i % 4) * max(1, (q1 - q0) // 14)
+        animate(b, "location", [(min(q1, q0 + delay), (x, y, z - 0.12)),
+                                (q1, (x + 0.04 * math.cos(ang), y + 0.04 * math.sin(ang), z + rise))])
+        out.append(b)
+    return out
+
+
+def arrow(name, start=(0, 0, 0), end=(1, 0, 0), color=(0.95, 0.77, 0.25),
+          thickness=0.06, head=0.28, emission=0.35):
+    """3D arrow from start to end (flow, force, direction). Returns [shaft, head]."""
+    m = material(name + "_mat", color, roughness=0.35, emission=emission)
+    s, e = Vector(start), Vector(end)
+    d = e - s
+    L = float(d.length)
+    if L < 1e-6:
+        return []
+    u = d / L
+    rot = tuple(math.degrees(a) for a in d.to_track_quat('Z', 'Y').to_euler())
+    shaft_len = max(0.01, L - head)
+    shaft = add_cyl(name + "_shaft", radius=thickness, depth=shaft_len,
+                    loc=tuple(s + u * (shaft_len / 2.0)), mat=m, verts=16, rot=rot)
+    tip = add_cone(name + "_head", radius=thickness * 2.4, depth=head,
+                   loc=tuple(s + u * (L - head / 2.0)), mat=m, verts=20, rot=rot)
+    return [shaft, tip]
+
+
+def river_path(name, points, width=0.35, color=WATER_TOP, emission=0.04):
+    """Tiny helper: spheres along a polyline (droplets, trail markers, flow dots)."""
+    m = material(name + "_mat", color, roughness=0.2, emission=emission)
+    out = []
+    for i, pt in enumerate(points):
+        out.append(add_sphere("%s_%d" % (name, i), radius=width, loc=tuple(pt), mat=m,
+                              segments=14, rings=10))
+    return out

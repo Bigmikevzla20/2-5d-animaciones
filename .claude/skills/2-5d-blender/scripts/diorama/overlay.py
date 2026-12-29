@@ -68,7 +68,7 @@ def _color(c):
     return (255, 255, 255)
 
 
-def build_chunks(tempo, fps=30, max_words=5, max_chars=34):
+def build_chunks(tempo, fps=30, max_words=6, max_chars=38):
     """Split the voiced sentences into short pill captions with word timings.
 
     tempo is PROJECT/som/tempo.json from `short.py voice` (palavras + falas).

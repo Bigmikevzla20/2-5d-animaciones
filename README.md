@@ -5,7 +5,7 @@ Make vertical 2.5D animated Shorts (1080 x 1920, 30 fps) entirely in code with B
 - **Historias** (`historias`): flat 2D cartoon characters inside painted 3D sets, camera moves, expressions and jokes timed to the voiceover, bottom captions, code-generated music and sound effects, transparent character PNG. No AI video generator, no credits per video.
 - **Diorama** (`diorama`): stylized low-poly 3D dioramas, cutaways, maps and physical analogies with infographic labels; **no avatar and no 2D characters**; top caption pill with word highlight. Built directly in Blender (EEVEE) from code.
 
-This repo packages the full workflow as one agent skill, plus the scripts and docs needed to go from an idea to a finished MP4. The `historias` style runs on the open-source engine **Historias em código** by [LABS / paullabs](https://github.com/paullabs/historias-em-codigo), with the workflow adapted from **2-5d-skill** by [@treyscalez](https://x.com/treyscalez); the engine is not re-licensed here. See [License and credits](#license-and-credits).
+This repo packages the full workflow as one agent skill, plus the scripts and docs needed to go from an idea to a finished MP4. The `historias` style runs on the open-source engine **Historias em código** by [LABS / paullabs](https://github.com/paullabs/historias-em-codigo), with the workflow adapted from **2-5d-skill** by [@treyscalez](https://x.com/treyscalez); the engine is not re-licensed here. See [License and credits](#license-and-credits). Latest changes (styles, voiceover-first + ElevenLabs, richer animation toolkit, Windows support, model-agnostic): [CHANGELOG.md](CHANGELOG.md).
 
 ## Styles
 
@@ -45,10 +45,10 @@ Answers go into `projects/<name>/BRIEF.md` and the agent derives a concrete prod
 The skill is model-agnostic: any agent with shell/file tools, a large context window and vision can run it. What the job actually demands:
 
 - **Direction and project management** (stages 0-5, 8-10): tool use, long context, discipline to follow the stage gates, natural-language writing for the brief and script.
-- **Scene code** (stages 6-7): strong Python generation and debugging against the engine's compact DSL (`plano.py`, `mundo.py`, `cena2d.py`, `som/cena.py` for historias) or the Blender diorama helpers (`shots.py` + `diorama_lib` for diorama), with spatial and frame-timing reasoning. Blender is driven headless; no Blender UI knowledge is needed.
+- **Scene code** (stages 6-7): strong Python generation and debugging against the engine's compact DSL (`plano.py`, `mundo.py`, `cena2d.py`, `som/cena.py` for historias) or the Blender diorama helpers (`shots.py` + `diorama_lib` for diorama), with spatial and frame-timing reasoning. Blender is driven headless; no Blender UI knowledge is needed. The diorama helpers are a floor, not a ceiling: `shots.py` can import `bpy` and build any geometry, materials and animation, so scene richness depends on the model's coding skill and the iteration budget, not on the pipeline.
 - **Vision** (stages 6-7, 9): the agent must open `prova.jpg`, `sheet-draft.jpg`, `sheet-final.jpg` and the character PNG and judge composition, legibility and defects. A text-only model cannot close the loop.
 
-On OpenCode Go a practical split: `deepseek-v4.1-flash` as the main director (vision, 1M context, cheap), `glm-5.3` via the `code` route for scene files and debugging, `gemini-4-argon` or `qwen3.8-flash` for visual checks. If one model does everything, it must be vision-capable; `deepseek-v4.1-flash` runs the whole pipeline solo.
+On OpenCode Go a practical split: `deepseek-v4.1-flash` as the main director (vision, 1M context, cheap), `glm-5.3` via the `code` route for scene files and debugging, `gemini-4-argon` or `qwen3.8-flash` for visual checks. If one model does everything, it must be vision-capable; `deepseek-v4.1-flash` runs the whole pipeline solo. Claude (Claude Code or any Claude model), GPT, Gemini, Kimi, Qwen, DeepSeek, GLM or a local model all work the same way when they have file/shell tools and vision. Tested here: `deepseek-v4.1-flash` (director), `glm-5.3` (code), `claude-haiku-5-5` (a 2-shot diorama first pass; usable but needed a fix round, and it produced simpler motion than the richer template). For reference-level richness give `shots.py` to the strongest coding model you have, or run a second pass against the proof sheet.
 
 ## Requirements
 
@@ -159,7 +159,7 @@ Run `$S` with no arguments for the full command list. On Windows PowerShell run 
 | 4. Voiceover lock | Generate (ElevenLabs) or receive audio; user listens; clean audio, word-start frames, `NQ` | `elevenlabs.py say`, `short.py voice` / `diorama.py voice` | **Stop**: listen + timing approved |
 | 5. Shot plan | Scene/frame/word/picture/idea table timed to the locked voice | — | **Stop**: plan approval |
 | 6. Scenes + stills | historias: `plano.py`, `mundo.py`, `cena2d.py`, `som/cena.py`. diorama: `shots.py` with `diorama_lib`. Inspect `prova.jpg` | `short.py proof` / `diorama.py proof` | **Stop**: stills approved |
-| 7. Sound + draft | historique mix / diorama voice mix, low-res full draft, contact sheet | `short.py sound draft` / `diorama.py draft`, `sheet --from draft` | **Stop**: draft approved |
+| 7. Sound + draft | historias mix / diorama voice mix, low-res full draft, contact sheet | `short.py sound draft` / `diorama.py draft`, `sheet --from draft` | **Stop**: draft approved |
 | 8. Final | Resumable 1080x1920 render | `short.py final` / `diorama.py final` | — |
 | 9. QA + delivery | Automated QA, contact sheet, MP4 + PNG + docs | `short.py qa` / `diorama.py qa`, `character` (historias) | **Stop**: user watches with sound |
 
@@ -189,6 +189,7 @@ Run `$S` with no arguments for the full command list. On Windows PowerShell run 
   templates/
     brief.md               the intake brief template
     diorama/               starter project: roteiro.tsv, plano.py, shots.py
+CHANGELOG.md               released updates, ready to reuse in announcements
 .agents/skills -> ../.claude/skills     symlink for Hermes and other agents
 upstream/historias-em-codigo/            git submodule pinned to the engine commit
 projects/                                your films (gitignored)

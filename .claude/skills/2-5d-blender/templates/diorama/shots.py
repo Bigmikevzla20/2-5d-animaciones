@@ -57,11 +57,11 @@ S3 = sent_q0(2, CUT + 62) if len(TIMING.get("falas", [])) > 2 else CUT + 62
 
 LABELS = [
     dict(text="two layers", sub="one lake", color="cyan", q0=4, q1=max(10, CUT - 4),
-         xy=(540, 1600), line_to=(540, 930)),
+         xy=(540, 1600), line_to=(540, 885)),
     dict(text="fresh water", sub="floats", color="cyan", q0=S2 + 2, q1=max(S2 + 20, S3 - 8),
-         xy=(540, 1560), line_to=(540, 820)),
+         xy=(540, 1560), line_to=(540, 690)),
     dict(text="salt water", sub="sinks", color="yellow", q0=S3 + 2, q1=max(S3 + 20, NQ - 2),
-         xy=(540, 1630), line_to=(540, 1165)),
+         xy=(540, 1630), line_to=(540, 885)),
 ]
 
 
@@ -94,20 +94,20 @@ def build_a():
     D.add_cyl("lake_top", radius=1.42, depth=0.12, loc=(0, 0, -0.08),
               mat=D.material("top_w", D.WATER_TOP, roughness=0.18, emission=0.04), verts=48, bevel=0.05)
     # the fresh-water volume hovering above the basin (cutaway diagram), same footprint
-    slab = D.add_cyl("slab", radius=1.18, depth=0.30, loc=(0, 0, 1.45),
+    slab = D.add_cyl("slab", radius=1.18, depth=0.30, loc=(0, 0, 1.42),
                      mat=D.material("slab_w", D.WATER_TOP, roughness=0.16, emission=0.06),
                      verts=48, bevel=0.12)
-    D.animate(slab, "location", [(0, (0, 0, 1.30)), (CUT - 1, (0, 0, 1.52))])
+    D.bob(slab, amp=0.09, period=52, q0=0, q1=CUT - 1)   # gentle float (alive layer)
     # trees on the rim
     for i in range(18):
         ang = (i * 37.1) % 6.283
         rr = 2.05 + ((i * 53) % 100) / 100.0 * 0.85
         x, y = math.cos(ang) * rr, math.sin(ang) * rr
         D.tree("tree%d" % i, (x, y, h(x, y)), scale=0.85 + (i % 3) * 0.10)
-    D.key_camera([
-        (0, (8.8, -11.4, 9.0), (0, 0, 0.45), 50),
-        (CUT - 1, (8.3, -10.8, 8.4), (0, 0, 0.62), 52),
-    ])
+    # slow orbit around the diorama (continuous camera move, rich parallax)
+    D.orbit_camera(0, CUT - 1, center=(0, 0, 0), radius=14.8, angle0=30, angle1=38,
+                   height0=9.0, height1=8.1, target=(0, 0, 0.5),
+                   lens0=50, lens1=52, steps=4)
 
 
 # ---------------------------------------------------------------- shot B
@@ -121,20 +121,11 @@ def build_b():
     white = D.material("glass_tick", (0.95, 0.98, 1.0), roughness=0.3, emission=0.1)
     for i, zt in enumerate((0.75, 1.10, 1.45)):
         D.add_box("tick%d" % i, (0.12, 0.02, 0.035), (0, -0.93, zt), mat=white, bevel=0.0)
-    bub = D.material("bubble", (0.92, 0.98, 1.0), roughness=0.25, emission=0.15)
-    for i in range(6):
-        ang = i * 2.1
-        rr = 0.18 + 0.08 * (i % 3)
-        h0 = 0.16 + (i % 4) * 0.10
-        x, yy = math.cos(ang) * rr, math.sin(ang) * rr
-        b = D.add_sphere("bub%d" % i, radius=0.055 + 0.02 * (i % 3),
-                         loc=(x, yy, 1.30 + h0), mat=bub, segments=14, rings=10)
-        D.animate(b, "location", [(CUT, (x, yy, 1.30 + h0 - 0.10)),
-                                  (NQ - 1, (x, yy, 1.30 + h0 + 0.15))])
-    D.key_camera([
-        (CUT, (-4.1, -5.3, 2.2), (0, 0, 1.28), 50),
-        (NQ - 1, (-2.9, -6.3, 2.15), (0, 0, 1.36), 52),
-    ])
+    bub = D.bubbles("bub", origin=(0, 0, 1.40), n=8, radius=0.045, spread=0.32, rise=0.30,
+                    q0=CUT, q1=NQ - 1)
+    D.orbit_camera(CUT, NQ - 1, center=(0, 0, 0), radius=7.6, angle0=42, angle1=34,
+                   height0=3.05, height1=2.75, target=(0, 0, 0.2),
+                   lens0=48, lens1=50, steps=4)
 
 
 SHOTS = {
