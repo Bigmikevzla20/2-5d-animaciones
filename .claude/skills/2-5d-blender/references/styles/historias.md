@@ -1,4 +1,6 @@
-# Style spec in numbers
+# Historias style: locked look in numbers
+
+Style id: `historias` (the original engine style: 2D cartoon cast in painted 3D sets). See `catalog.md` for the other styles and how to add one.
 
 English digest of the engine's `referencias/PADRAO.md`. When in doubt, the engine file is the source of truth. The style is locked and measured: your work is the story, the places, the gestures and the camera. Do not change the engine, the outline, the captions or the light unless the user explicitly asks.
 

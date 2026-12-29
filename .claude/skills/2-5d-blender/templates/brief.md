@@ -6,6 +6,7 @@
 
 ## 1. Deliverable
 
+- style: _pending_ (historias | diorama; default historias for true-story shorts, diorama for how-it-works explainers without characters)
 - platform: _pending_ (default: TikTok / Reels / Shorts; vertical 1080x1920, 30 fps is fixed by the engine)
 - length: _pending_ (default: 35-40 s, 90 words or fewer; short option 20-25 s, about 55 words)
 - language: _pending_ (default: English; voice and burned-in captions use the same language)
@@ -24,13 +25,16 @@
 - setting_era: _pending_ (default: taken from the real story; e.g. 1854 Paris, 1932 Australia)
 - cta_or_handle: _pending_ (default: none inside the film; handle only in the post caption)
 
-## 3. Voice and captions
+## 3. Voiceover and captions
 
-- voice: _pending_ (who records: user / client / licensed voice clone / TTS; accent and energy)
-- recording: _pending_ (existing audio path / record after script lock; 200-230 wpm, no long pauses)
+The voiceover is the timing master: it must exist and be approved before the shot plan or any scene code.
+- voiceover: _pending_ (how it is produced: ready file / record from locked script / ElevenLabs voice + model + speed / local clone)
+- voice: _pending_ (who speaks, or the ElevenLabs voice id/name; accent and energy)
+- voiceover_file: _pending_ (path to the locked audio, e.g. som/vo.mp3 or recording.m4a; wait for the listen gate)
+- recording: _pending_ (200-230 wpm for historias; 140-170 wpm clear explainer pace for diorama; one sentence per line)
 - pronunciation: _pending_ (how to say names and numbers; or "none")
-- captions: _pending_ (default: locked — 1-3 words, white with black outline, centered, baseline y=1376, burned in)
-- music: _pending_ (default: engine code music, mood changes with the story, 1 s silence before the biggest beat)
+- captions: _pending_ (style-locked: historias = 1-3 words white outline at y=1376; diorama = top dark pill with word highlight + cyan/yellow labels)
+- music: _pending_ (default: engine code music for historias; diorama = voice at -14 LUFS unless a licensed track is supplied)
 - provided_audio: _pending_ (music or SFX supplied by the user, with commercial rights; or "none")
 
 ## 4. Look and cast
@@ -59,9 +63,9 @@
 
 ## 7. Production spec (derived by the agent from the answers)
 
-- word_budget: _pending_ (90 words or fewer for 35-40 s, or from the length answer)
+- word_budget: _pending_ (historias: 90 words or fewer for 35-40 s; diorama: about 110-165 words for 40-65 s)
 - scene_count: _pending_ (about one scene per 2-5 s; named A, B, C...)
-- cast: _pending_ (engine names and variations to build)
+- cast: _pending_ (historias: engine cast names/variations; diorama: hero objects, cutaways, analogies, labels)
 - sets: _pending_ (three layers per scene: near object, action, far background; alive element)
 - camera_arc: _pending_ (one move per idea, angle variety, one light direction for the film)
 - voice_plan: _pending_ (file, language flag, target frames NQ)

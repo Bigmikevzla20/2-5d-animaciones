@@ -7,12 +7,20 @@ Record every answer in `BRIEF.md`. Do not start stage 3 (story) until `brief.py 
 ## How to ask
 
 1. Read the user's prompt and any attached brief/voice notes/files. Mark what is already answered.
-2. Ask the **ten critical topics** first (marked **CRITICAL** below) in 2 or 3 batched messages. Skip answered ones.
+2. Ask the **critical topics** (marked **CRITICAL** below, including **style** and **voiceover**) first in 2 or 3 batched messages. Skip answered ones.
 3. Fill the remaining topics from their context; only ask the optional ones when the answer would visibly change the film (e.g. a client brand or a must-say line).
 4. Write a 6 to 10 line summary: every answer plus the defaults you used. Wait for a yes.
-5. After `short.py new`, fill `BRIEF.md` and derive section 7 (word budget, scene count, cast, sets, camera arc, voice plan, render plan, risks).
+5. After the project folder exists (`short.py new` or `diorama.py new`), fill `BRIEF.md` and derive section 7 (word budget, scene count, cast/sets, camera arc, voice plan, render plan, risks).
 
 A question is good when its answer changes something in code, casting, timing or delivery. Do not ask trivia.
+
+## 0. Animation style
+
+- **CRITICAL — Style:** which look should the film use? Read `references/styles/catalog.md`. Offer the two current options with one line each, recommendation first based on the request:
+  - `historias` — **Historias**: 2D flat cartoon cast in painted 3D sets, jokes timed to the voice, bottom white-outline captions. Best for true, absurd stories and history shorts (35-40 s, 90 words or fewer). Default when the user wants characters, a story or jokes.
+  - `diorama` — **Diorama**: stylized low-poly 3D dioramas, cutaways, maps and infographic labels; no avatar and no 2D characters; top pill captions with word highlight. Best for how-it-works, science, geography and data explainers (40-65 s). Default when the user wants to explain a concept or sends a no-avatar 3D explainer reference.
+- If the user sends a reference video, confirm the style id it maps to; study structure only, never copy its script, frames or audio.
+- Record the chosen id in `BRIEF.md` (`style:`). If the user describes a new look that fits neither, say so, propose adding a style (`catalog.md` has the procedure) and ask whether to build it before producing the film.
 
 ## A. Deliverable and goal
 
@@ -34,15 +42,24 @@ A question is good when its answer changes something in code, casting, timing or
 - **Ending/CTA:** default is a surprise last line that ends the film, no CTA inside the cartoon. A handle or CTA belongs in the post caption, not baked in, unless explicitly requested.
 - **Fact standard:** every name, date and number confirmed in at least two sources, saved in `SOURCES.md` before voiceover. Confirm the user expects true-story rigor. If the user supplies a "true" story, verify it anyway and report problems before animating.
 
-## C. Voice and captions
+## C. Voiceover and captions
 
-- **CRITICAL — Voice owner:** who speaks? The user, the client, a licensed voice clone / TTS service, or a placeholder for the draft? Only voices the user has commercial rights to. Never clone a real person without documented permission.
-- **Recording plan:** existing audio file (path) or record after script lock? Script lock comes first; changing words after recording means re-running `voice` and re-timing every key.
-- **Pacing:** default fast, 200 to 230 words per minute, short sentences, no long pauses, one sentence per line. Confirm the speaker can deliver that energy; if not, shorten the script instead of slowing the style.
-- **Pronunciation:** how to say names, places and numbers (e.g. "Otis", "Nineteen thirty-two", "twenty thousand"). This goes into the script notes.
-- **Captions:** default locked by the style spec (1 to 3 words, white with black outline, centered, baseline y = 1376, swapped on the word start, same language as the voice). Any request for colored captions, bottom placement, emojis or a different font should be flagged as breaking the style; the user decides.
-- **Music and SFX:** default engine code music (mood changes with the story, one second of silence before the biggest beat, mix at -14 LUFS with music ducking under speech) and engine SFX on visible actions. Any music provided by the user must come with commercial rights; ask for the file.
-- **Voice gate:** should the agent stop after `voice` before writing the shot plan? Default yes when a human records, optional when the user says "go straight".
+**Rule that overrides everything else in this section: the voiceover is the timing master and must exist before the video is made.** The script is written and approved first; then the voiceover is delivered or generated and locked (`short.py voice` / `diorama.py voice` -> `som/tempo.json` + `som/voz.wav`); only then does the shot plan or any scene code start. Never animate to guessed timings or placeholder audio. If the user will record their own voice, stop after the script is locked and wait for the file.
+
+- **CRITICAL — Voiceover source:** how will the voiceover exist? Options (ask which one, recommend ElevenLabs or a ready recording when speed matters):
+  1. **Ready recording** — user already has an audio file (mp3/wav/m4a); ask for the path and confirm the exact words match `roteiro.tsv`.
+  2. **User records from the script** — give the locked script and pacing; wait until the file arrives before any scene work.
+  3. **ElevenLabs AI voice** — professional TTS through `scripts/elevenlabs.py`. Ask for the voice (id or name from `elevenlabs.py voices`; premade, generated, cloned or professional voices), model (default `eleven_multilingual_v2`; `eleven_v3`/`eleven_v4` for more expression), language code, and speed (`--speed 1.0` normal; `1.05-1.15` for the fast explainer pace). The voice must be one the user owns or has commercial rights to; never clone a real person without permission. API key: `ELEVENLABS_API_KEY` (or `~/.hermes/.env`). Generate, let the user listen and approve, then lock timing.
+  4. **Local voice clone** — the separate `local-voiceover` skill (Qwen3-TTS / Chatterbox on Apple MLX) when ElevenLabs credits are not wanted; same rule: file first, then lock timing.
+- **CRITICAL — Voice and pacing:** who speaks (or voice id), accent and energy. Fast for `historias` (200-230 wpm, 35-40 s); clear educational for `diorama` (140-170 wpm, 40-65 s). One sentence per line in `roteiro.tsv`, exactly as spoken.
+- **Listening gate:** the user listens to the generated/recorded voiceover and approves it (pronunciation, pace, energy) **before** the shot plan is written. No scene code before this yes.
+- **Pronunciation:** how to say names, places and numbers (e.g. "Otis", "nineteen thirty-two", "twenty thousand"). Add to the script notes.
+- **Captions:** follow the chosen style automatically and are not a free design field:
+  - `historias`: 1 to 3 words, white with black outline, centered, baseline y = 1376, swapped on the word (`short.py voice` generates `som/legendas.tsv`).
+  - `diorama`: top rounded pill at ~13.5% height, up to 5 words / 34 chars, active word bright (`overlay.py` builds them from `som/tempo.json`), plus cyan/yellow labels.
+  Any request for a different caption look should be flagged as breaking the style; the user decides.
+- **Music and SFX:** default engine code music for `historias`; for `diorama` the driver mixes voice only at -14 LUFS unless a licensed track is supplied. Music changes with the story; one second of silence before the biggest beat. Any user-supplied music needs commercial rights.
+- **Timing lock:** after `voice`, the agent reads the printed word frames (`word@815`) and `NQ`, puts `NQ` in `plano.py` (both drivers do it), and shows the word-timing table as the gate before the shot plan.
 
 ## D. Look and cast
 
@@ -73,16 +90,17 @@ A question is good when its answer changes something in code, casting, timing or
 
 Translate the answers into a production spec and check each line has a concrete value, not "TBD":
 
+- Style id (`historias` or `diorama`).
 - Word budget and target frame count (`NQ`).
-- Scene count estimate (one idea per 2 to 5 s; name scenes A, B, C...).
-- Cast list with engine names/variations and protagonist color.
+- Scene count estimate (one idea per 2 to 5 s; name scenes/shots A, B, C...).
+- Cast (historias: engine names/variations and protagonist color) or sets and hero objects (diorama: terrain, cutaways, analogies, labels).
 - Sets list with the three layers (near object, action, far background) and the alive element per scene.
 - Light direction, time-of-day arc and palette.
-- Camera arc: one move per idea, angle variety, scene-change objects.
-- Voice plan: who records, file, language flag, pacing.
-- Captions: language and locked style (or the approved exception).
+- Camera arc: one move per idea, angle variety, scene-change objects (historias) or cut/analogy transitions (diorama).
+- Voiceover plan: source (ready file / record / ElevenLabs voice id+model+speed / local clone), language, pacing, who approves the listen.
+- Captions: style-locked (historias bottom outline; diorama top pill + labels).
 - Music arc and any supplied audio with rights.
-- Render plan: machine, lanes, estimated minutes, disk, window.
+- Render plan: machine, lanes/quality, estimated minutes, disk, window.
 - Delivery list and approver.
 - Risks: anything that could break style, facts, timing or deadline.
 
@@ -90,4 +108,4 @@ If any line is still "TBD" and it changes the film, ask. If the user says "just 
 
 ## Fast path (user says "you decide everything")
 
-Use these defaults and state them for confirmation in one message: vertical Short/Reel/TikTok, 35 to 40 s, English, deadpan absurd true story, surprise last line, no CTA or brand inside the film, engine captions and music, invented protagonist with a contrast color, warm sepia light, Daniel's machine profile, overnight render, stop at story / shot plan / stills / draft. Voice still needs a real recording or an agreed licensed voice before timing.
+Use these defaults and state them for confirmation in one message: `historias` style (or `diorama` if the ask is an explainer without characters), vertical Short/Reel/TikTok, 35 to 40 s (historias) or 45 to 55 s (diorama), English, deadpan absurd true story (historias) or clear explainer (diorama), surprise last line or one clean takeaway, no CTA or brand inside the film, style captions and music, invented protagonist with a contrast color or a clean diorama palette, warm sepia light (historias) or bright day sky (diorama), overnight render, stop at story / voice lock / shot plan / stills / draft. Voiceover is still mandatory before any scene work: offer ElevenLabs with the user's approved voice or ask for a recording, and wait for the listen gate.

@@ -13,13 +13,15 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 TEMPLATE = os.path.join(HERE, "..", "templates", "brief.md")
 
 CRITICAL = [
+    ("style", "historias or diorama (references/styles/catalog.md)"),
     ("platform", "where it runs (TikTok / Reels / Shorts / client)"),
     ("length", "target duration and word budget"),
     ("language", "language of voice and captions"),
     ("audience", "who watches and what they should feel"),
     ("story_source", "given by user or find one"),
     ("tone", "tone of the story"),
-    ("voice", "who records the voiceover"),
+    ("voiceover", "how the voiceover is produced and locked before any scene code"),
+    ("voice", "who speaks / ElevenLabs voice id"),
     ("machine", "OS, chip and RAM"),
     ("approvals", "where the agent must stop"),
     ("delivery", "where the files go"),

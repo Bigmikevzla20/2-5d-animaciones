@@ -328,6 +328,13 @@ def character(a, h):
     if not imwrite_any(out, (im * 255 + .5).astype(np.uint8)): sys.exit("Could not save " + out)
     say("image:", out, f"{im.shape[1]}x{im.shape[0]}")
 
+def need_voice(h):
+    if os.environ.get("SHORTS_NO_VOICE"):
+        return
+    if not (os.path.exists(os.path.join(h, "som", "tempo.json")) and os.path.exists(os.path.join(h, "som", "voz.wav"))):
+        sys.exit("Voiceover first: lock the voiceover before proof, draft or final.\n"
+                 "  Run: short.py voice %s <audio file> --lang <code>\n"
+                 "  (no-voice style tests only: set SHORTS_NO_VOICE=1)" % h)
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("cmd", choices="check setup new voice proof sound draft final sheet qa character".split()); p.add_argument("project", nargs="?"); p.add_argument("items", nargs="*")
@@ -345,6 +352,7 @@ def main():
         if a.source not in (None, "simples", "emus", "otis"): p.error("--from takes simples, emus or otis")
         return engine("nova", d, "--de", a.source or "simples")
     h = project(a.project)
+    if a.cmd in ("proof", "draft", "final"): need_voice(h)
     if a.cmd == "voice":
         if not a.items: p.error("which recording?")
         return engine("voz", h, os.path.abspath(a.items[0]), env={"VOICE_LANG": a.lang, "WHISPER": os.environ.get("WHISPER") or ("small.en" if a.lang == "en" else "small")})
