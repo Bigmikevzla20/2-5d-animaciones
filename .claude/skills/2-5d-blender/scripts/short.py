@@ -127,19 +127,31 @@ def battery():
 def warn_battery():
     b = battery()
     if b and b[0] == 0: say(f"WARNING  running on battery ({b[1]}%). Plug in before a long render.")
+def hint(win, mac, lin): return win if os.name == "nt" else (mac if sys.platform == "darwin" else lin)
 def check(_):
     ok = True
     def line(good, name, fix=""):
         nonlocal ok; ok &= bool(good); say(("ok       " if good else "MISSING  ") + name + ("" if good else "  ->  " + fix))
-    line(sys.version_info >= (3, 10), "Python " + sys.version.split()[0], "Python 3.10+ from python.org")
+    line(sys.version_info >= (3, 10), "Python " + sys.version.split()[0],
+         hint("Python 3.12 from python.org (check 'Add python.exe to PATH') or: winget install -e --id Python.Python.3.12",
+              "Python 3.10+ from python.org or: brew install python@3.12",
+              "Python 3.10+ from python.org (or your package manager)"))
     b = blender(); v = "0"
     if b: v = (re.search(r"Blender (\d+\.\d+)", sp.run([b, "--version"], capture_output=True, text=True).stdout) or [0, "0"])[1]
-    line(b and float(v) >= 5, f"Blender {v if b else ''}", "Blender 5+, free, blender.org/download (or set BLENDER to its path)")
-    line(shutil.which("ffmpeg") and shutil.which("ffprobe"), "FFmpeg", "Windows: winget install ffmpeg | Mac: brew install ffmpeg | Linux: apt install ffmpeg")
+    line(b and float(v) >= 5, f"Blender {v if b else ''}",
+         hint("Blender 5+, free: winget install -e --id BlenderFoundation.Blender (or blender.org/download; set BLENDER if installed elsewhere)",
+              "Blender 5+, free: brew install --cask blender (or blender.org/download; set BLENDER to its path)",
+              "Blender 5+, free: blender.org/download (or set BLENDER to its path)"))
+    line(shutil.which("ffmpeg") and shutil.which("ffprobe"), "FFmpeg",
+         hint("winget install -e --id Gyan.FFmpeg (then close and reopen the terminal)",
+              "brew install ffmpeg", "apt install ffmpeg (or your package manager)"))
     line(os.path.exists(os.path.join(ENG, "historia.py")), "engine " + ENG, "short.py setup --install")
     if UPSTREAM:
         sha = upstream_head()
         say("upstream " + ("submodule at " + sha[:7] + (" (pinned)" if sha and sha.startswith(COMMIT[:7]) else f" (pinned is {COMMIT[:7]})") if submodule_ready() else "submodule not initialized (optional: setup falls back to the pinned download)"))
+    if os.name == "nt":
+        if len(ENG) > 110: say(f"note     engine path is long for Windows ({len(ENG)} chars); clone the repo near C:\\2-5d-animaciones if files fail to save")
+        if not HOME.isascii(): say("note     engine path has non-ASCII characters (accents/emoji); OpenCV and Blender can fail on Windows. Set SHORTS_HOME=C:\\shorts\\engine")
     py = venv_python(); mods = "import skia,numpy,scipy,cv2,soundfile,PIL,faster_whisper"
     line(any(os.path.exists(p) and sp.run([p, "-c", mods], capture_output=True).returncode == 0 for p in (py, sys.executable)), "Python packages", "short.py setup --install")
     if os.path.exists(py): say("python   " + py)
@@ -219,6 +231,24 @@ def join(h, out, comp, kind, step, size):
     cmd = ["ffmpeg", "-y", "-loglevel", "error", "-i", pic] + (["-i", mix, "-map", "0:v", "-map", "1:a", "-c:a", "aac", "-b:a", "256k", "-shortest"] if snd else ["-map", "0:v"])
     sp.run(cmd + ["-c:v", "copy", "-map_metadata", "-1", "-movflags", "+faststart", film], check=True); say("film:", film)
 
+def imread_any(path, flags=None):
+    """cv2.imread with a fallback that survives non-ASCII paths (Windows)."""
+    import cv2, numpy as np
+    flags = cv2.IMREAD_COLOR if flags is None else flags
+    try:
+        im = cv2.imread(path, flags)
+        if im is not None: return im
+    except Exception: pass
+    return cv2.imdecode(np.fromfile(path, dtype=np.uint8), flags)
+def imwrite_any(path, img, params=None):
+    """cv2.imwrite with a fallback that survives non-ASCII paths (Windows)."""
+    import cv2
+    try:
+        if cv2.imwrite(path, img, list(params or [])): return True
+    except Exception: pass
+    ok, buf = cv2.imencode(os.path.splitext(path)[1] or ".png", img, list(params or []))
+    if not ok: return False
+    buf.tofile(path); return True
 def sheet(a, h):
     import cv2, numpy as np
     pl = load(h); import legendas
@@ -227,7 +257,7 @@ def sheet(a, h):
         items = [f"{c}:{q}" for c, (x, y) in R.items() for q in (x + 10, (x + y) // 2, y - 10)]
     cap = os.path.join(h, "som", "legendas.tsv"); L = [l.rstrip("\n").split("\t") for l in open(cap, encoding="utf-8")] if os.path.exists(cap) else []; F = []
     for it in items:
-        c, q = it.split(":"); q = int(q); q -= q % step; im = cv2.imread(os.path.join(comp, c, f"q{q:04d}.jpg"))
+        c, q = it.split(":"); q = int(q); q -= q % step; im = imread_any(os.path.join(comp, c, f"q{q:04d}.jpg"))
         if im is None: say("missing", it); continue
         t = next((x[2] for x in L if len(x) > 2 and int(x[0]) <= q < int(x[1])), None)
         if t:
@@ -236,18 +266,25 @@ def sheet(a, h):
         im = cv2.resize(im, (270, 480), interpolation=cv2.INTER_AREA); [cv2.putText(im, f"{c} {q}", (8, 22), 0, .6, k, w) for k, w in (((0, 0, 0), 4), ((255, 255, 255), 1))]; F.append(im)
     if not F: sys.exit("No finished frames to show yet.")
     n = min(6, len(F)); F += [np.zeros_like(F[0])] * (-len(F) % n); o = os.path.join(h, f"sheet-{a.source}.jpg")
-    cv2.imwrite(o, np.vstack([np.hstack(F[i:i + n]) for i in range(0, len(F), n)])); say("sheet:", o)
+    if not imwrite_any(o, np.vstack([np.hstack(F[i:i + n]) for i in range(0, len(F), n)])): sys.exit("Could not save " + o)
+    say("sheet:", o)
 
 def qa(a, h):
     import cv2, numpy as np
     f = os.path.join(h, os.path.basename(h) + ".mp4"); pl = load(h); bad = []
     if not os.path.exists(f): sys.exit("No finished film yet: " + f)
-    J = json.loads(sp.run(["ffprobe", "-v", "error", "-show_streams", "-of", "json", f], capture_output=True, text=True).stdout)["streams"]; v = next(s for s in J if s["codec_type"] == "video")
-    c = cv2.VideoCapture(f); F = []
+    J = json.loads(sp.run(["ffprobe", "-v", "error", "-show_streams", "-of", "json", f], capture_output=True, text=True, encoding="utf-8").stdout)["streams"]; v = next(s for s in J if s["codec_type"] == "video")
+    c = cv2.VideoCapture(f); tmp_f = None
+    if not c.isOpened():       # Windows: OpenCV cannot open some non-ASCII paths; retry through an ASCII copy
+        tmp_f = os.path.join(tempfile.gettempdir(), f"2-5d-qa-{os.getpid()}.mp4"); shutil.copyfile(f, tmp_f); c = cv2.VideoCapture(tmp_f)
+    if not c.isOpened(): sys.exit("Could not open the film with OpenCV: " + f)
+    F = []
     while True:
         ok, im = c.read()
         if not ok: break
         F.append(cv2.resize(im, (54, 96), interpolation=cv2.INTER_AREA).astype(np.float32))
+    c.release()
+    if tmp_f and os.path.exists(tmp_f): os.remove(tmp_f)
     n = len(F); d = lambda i, j: float(np.abs(F[i] - F[j]).mean())
     say(f"size {v['width']}x{v['height']}, {n} frames, {n / 30:.2f} s")
     if (v["width"], v["height"]) != (1080, 1920): bad.append("wrong size")
@@ -288,7 +325,7 @@ def character(a, h):
     al = np.clip(1 - (r[1] - r[0]).mean(2), 0, 1); co = np.where(al[..., None] > 1e-3, r[0] / np.maximum(al, 1e-3)[..., None], 0); im = np.dstack([np.clip(co[..., ::-1], 0, 1), al]); ys, xs = np.where(al > .01)
     if xs.min() < 2 or ys.min() < 2 or xs.max() > W - 3 or ys.max() > H - 3: sys.exit("The character does not fit the canvas.")
     im = np.pad(im[ys.min():ys.max() + 1, xs.min():xs.max() + 1], ((60, 60), (60, 60), (0, 0))); out = os.path.abspath(a.out or os.path.join(h, n + ".png"))
-    if not cv2.imwrite(out, (im * 255 + .5).astype(np.uint8)): sys.exit("Could not save " + out)
+    if not imwrite_any(out, (im * 255 + .5).astype(np.uint8)): sys.exit("Could not save " + out)
     say("image:", out, f"{im.shape[1]}x{im.shape[0]}")
 
 def main():
@@ -302,7 +339,9 @@ def main():
     if not a.project: p.error("which project folder?")
     if a.cmd == "new":
         need_engine(); d = os.path.abspath(a.project)
-        if os.name == "nt" and len(d) > 110: sys.exit("That path is too long for Windows. Use something like C:\\shorts\\name")
+        if os.name == "nt":
+            if len(d) > 110: sys.exit("That path is too long for Windows. Use something like C:\\shorts\\name")
+            if not d.isascii(): sys.exit("That path has non-ASCII characters (accents, enie, emoji). OpenCV and Blender can fail on Windows with them. Use an ASCII path like C:\\shorts\\name")
         if a.source not in (None, "simples", "emus", "otis"): p.error("--from takes simples, emus or otis")
         return engine("nova", d, "--de", a.source or "simples")
     h = project(a.project)

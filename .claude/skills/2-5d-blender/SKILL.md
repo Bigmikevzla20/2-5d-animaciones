@@ -9,7 +9,7 @@ You build the film in stages and stop at every gate, because a full render takes
 
 The drawing engine is **Historias em codigo by paullabs** (github.com/paullabs/historias-em-codigo), pinned to a known commit and installed from this repo's submodule `upstream/historias-em-codigo` (or from a pinned download when the submodule is missing). The English workflow is adapted from **2-5d-skill by Trey (@treyscalez)**. The engine is free to use, including in monetized and client videos. It may not be sold as a product, course, skill, plugin or template, and its license and credit stay with every copy. Tell the user this once, early.
 
-Commands (use a Python 3.10+, e.g. `python3.12`):
+Commands (use a Python 3.10+, e.g. `python3.12`; on Windows use `py -3.12` or the venv `.engine\venv\Scripts\python.exe` after setup):
 
 - `S` = `python "<this skill's folder>/scripts/short.py"`
 - `B` = `python "<this skill's folder>/scripts/brief.py"`
@@ -35,7 +35,7 @@ Read `references/intake.md`. This is not optional: the film is only as specific 
 
 Run `S check`. It lists what is missing: Python 3.10+, Blender 5+, FFmpeg, the engine, Python packages. Everything is free. Name each missing thing with its size and source, and ask before installing. Then `S setup --install` copies the engine from the pinned submodule (or downloads the ~18 MB zip from GitHub when the submodule is absent) and builds its own Python environment in `.engine/` (repo-local) or `~/.2-5d-skill/` (when the skill is installed outside the repo; override with `SHORTS_HOME`).
 
-On Windows keep the project in a short path such as `C:\shorts\name`. Long paths make files fail to save, sometimes without an error.
+On Windows keep the project in a short ASCII path such as `C:\shorts\name`, and clone the repo near the root (e.g. `C:\2-5d-animaciones`). Long paths or accents/emoji make files fail to save, sometimes without an error; `short.py new` refuses those paths on Windows. Install Python 3.12, Blender 5+ and FFmpeg with winget (`Python.Python.3.12`, `BlenderFoundation.Blender`, `Gyan.FFmpeg`) or the official sites, reopen the terminal after installing, and run the scripts with `py -3.12`. If Git checked `.agents\skills` out as a text file (symlinks off), use `.claude\skills\2-5d-blender` directly.
 
 ## 2. Project and brief (stop)
 
@@ -93,12 +93,21 @@ Deliver what the brief lists: the MP4, `SOURCES.md`, `BRIEF.md`, and the charact
 
 `S character projects/PROJECT NAME --face susto --turn 45 --out major.png` saves one character as a large transparent PNG. Look at it before sending, because small drawing flaws show at this size. Character names come from the cast list in `references/pieces.md`.
 
-## Mac notes (Apple Silicon, 16 GB, measured 2026-12-25)
+## Machine notes
+
+### macOS (Apple Silicon 16 GB, measured 2026-12-25)
 
 - Run `short.py` with Python 3.10+ (Homebrew `python3.12`; the macOS system python3 is too old). Install Blender with `brew install --cask blender` (5.3.1 tested).
 - After `setup --install`, use the venv python it prints for every command (`.engine/venv/bin/python` in this repo).
 - Run `S final PROJECT --lanes 1` on a 16 GB Mac. The default 2 lanes crashed both Blender processes with a Metal "Insufficient Memory" error at final quality; one lane finished a 9 s film in 11 min 40 s.
-- Measured on an M4 16 GB: `proof` of 6 frames 3 min 10 s (first scene includes set build, later frames about 5 s each), `sound` 10 s, `draft` of a 9 s film 2 min 35 s. A 40 s film of similar complexity: roughly 50 to 60 min of final render; dense sets cost more. Allow about 10 GB of disk per film while rendering.
+- Measured on an M4 16 GB: `proof` of 6 frames 3 min 10 s (first scene includes set build, later frames about 5 s each), `sound` 10 s, `draft` of a 9 s film 2 min 35 s. A 40 s film of similar complexity: roughly 50 to 60 min of final render; dense sets cost more. Allow about 6 to 10 GB of disk per film while rendering.
+
+### Windows notes
+
+- Use `py -3.12` (or `.engine\venv\Scripts\python.exe` after `setup --install`). Reopen the terminal after any winget install.
+- Renders use the CPU by default. `--gpu` is experimental and tries OptiX, CUDA, HIP and OneAPI in order; test it with `short.py proof PROJECT A:20 --gpu` before using it for a draft or final, otherwise stay on CPU.
+- Time the first frames before promising a delivery time; Windows render speed depends on the CPU or GPU. Use `--lanes 1` if Blender reports memory errors.
+- Keep paths short and ASCII. Blender is auto-detected under `C:\Program Files\Blender Foundation`; set the `BLENDER` environment variable if installed elsewhere.
 
 ## Ground rules
 

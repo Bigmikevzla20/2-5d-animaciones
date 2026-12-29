@@ -32,14 +32,22 @@ On OpenCode Go a practical split: `deepseek-v4.1-flash` as the main director (vi
 
 ## Requirements
 
-- **Python 3.10+** (Homebrew `python3.12` on macOS; the system python3 is too old)
-- **Blender 5+** (free, `brew install --cask blender`; [blender.org/download](https://www.blender.org/download/))
-- **FFmpeg** (`brew install ffmpeg` / `winget install ffmpeg` / `apt install ffmpeg`)
+- **Python 3.10+** (3.12 recommended; on macOS Homebrew `python3.12`, since the system python3 is too old)
+- **Blender 5+** (free, [blender.org/download](https://www.blender.org/download/))
+- **FFmpeg**
 - About **10 GB of disk per film** while rendering, and an hour of unattended compute for a 40 s final on a 16 GB Apple Silicon Mac
 
-All free. Setup asks before installing anything (`--install` downloads Python packages and, on the first `voice`, a ~500 MB speech model).
+| Tool | macOS | Windows (PowerShell) | Linux |
+|---|---|---|---|
+| Python 3.12 | `brew install python@3.12` | `winget install -e --id Python.Python.3.12` | `sudo apt install python3.12 python3.12-venv` |
+| Blender 5+ | `brew install --cask blender` | `winget install -e --id BlenderFoundation.Blender` | [blender.org/download](https://www.blender.org/download/) |
+| FFmpeg | `brew install ffmpeg` | `winget install -e --id Gyan.FFmpeg` | `sudo apt install ffmpeg` |
+
+All free. After a `winget` install, close and reopen the terminal so PATH picks it up. Setup asks before installing anything (`--install` downloads Python packages and, on the first `voice`, a ~500 MB speech model).
 
 ## Quickstart
+
+### macOS / Linux
 
 ```bash
 git clone --recursive https://github.com/Bigmikevzla20/2-5d-animaciones.git
@@ -48,6 +56,23 @@ cd 2-5d-animaciones
 # check what is installed, then install the engine and its Python environment
 python3.12 .claude/skills/2-5d-blender/scripts/short.py check
 python3.12 .claude/skills/2-5d-blender/scripts/short.py setup --install
+```
+
+### Windows (PowerShell)
+
+```powershell
+git clone --recursive https://github.com/Bigmikevzla20/2-5d-animaciones.git C:\2-5d-animaciones
+cd C:\2-5d-animaciones
+
+py -3.12 .claude\skills\2-5d-blender\scripts\short.py check
+py -3.12 .claude\skills\2-5d-blender\scripts\short.py setup --install
+```
+
+Then use the venv Python it prints (`.engine\venv\Scripts\python.exe`) for every later command, for example:
+
+```powershell
+.\.engine\venv\Scripts\python.exe .claude\skills\2-5d-blender\scripts\short.py new projects\my-story
+.\.engine\venv\Scripts\python.exe .claude\skills\2-5d-blender\scripts\short.py voice projects\my-story recording.m4a --lang en
 ```
 
 If you cloned without `--recursive`, either run `git submodule update --init --recursive` or skip it: `setup` falls back to downloading the engine from the upstream repo at the pinned commit.
@@ -80,7 +105,16 @@ $S qa projects/my-story
 $S character projects/my-story major --face susto --turn 45 --out major.png
 ```
 
-Run `$S` with no arguments for the full command list.
+Run `$S` with no arguments for the full command list. On Windows PowerShell run the same commands literally with `py -3.12 .claude\skills\2-5d-blender\scripts\short.py ...` (or the venv Python) and backslash paths; skip the `S=` shell variables.
+
+### Windows notes
+
+- **Short ASCII paths.** Clone the repo to something like `C:\2-5d-animaciones` and keep projects in `C:\shorts\<name>` or inside the repo's `projects\` folder. Windows' long-path limit makes files fail to save, sometimes without an error, and OpenCV/Blender can fail with accented characters or emoji in the path. `short.py new` refuses project paths over about 110 characters or with non-ASCII characters on Windows. OneDrive/Desktop paths are usually too long.
+- **Python command.** Use the launcher `py -3.12`, or the venv Python printed by `setup --install` (`.engine\venv\Scripts\python.exe`). Plain `python` works only if Python was added to PATH.
+- **Blender location.** Found automatically under `C:\Program Files\Blender Foundation\...\blender.exe`; if it lives elsewhere, set the `BLENDER` environment variable to the full `blender.exe` path.
+- **GPU is opt-in.** On Windows/Linux the engine renders on the CPU by default. `--gpu` is experimental: it tries OptiX, CUDA, HIP and OneAPI in order (test it with `short.py proof projects\my-story A:20 --gpu` before trusting it for a final). Without a supported GPU, final renders are slower than on Apple Silicon; if Blender reports memory errors, use `--lanes 1`.
+- **Symlink note.** `.agents\skills` is a Git symlink. If Windows Git checked it out as a plain text file (symlinks off without Developer Mode), use `.claude\skills\2-5d-blender` directly, or enable Developer Mode and re-clone.
+- The wrapper handles Windows-specific details: `winget` hints in `check`, `Scripts\python.exe` venv path, battery warning, Windows-safe image read/write for sheets, character PNG and QA, and the path guards. Rendering has not been benchmarked on a Windows machine in this repo (measurements below are macOS); run `proof` first to time your own machine.
 
 ## Workflow at a glance
 
@@ -137,6 +171,7 @@ Docs inside the engine (`referencias/PADRAO.md`, `PECAS.md`, `ROTEIRO.md`, `mode
 
 - Vertical 1080x1920 at 30 fps only out of the box; horizontal would mean changing the engine.
 - On a 16 GB Apple Silicon Mac use `short.py final PROJECT --lanes 1`. The default 2 lanes crashed both Blender processes with Metal "Insufficient Memory"; one lane finished a 9 s film in 11 min 40 s. A 40 s film of similar complexity is roughly 50 to 60 min; dense sets cost more.
+- On Windows the engine uses the CPU unless `--gpu` works with your card, so time a `proof` before estimating a final. Use `--lanes 1` if Blender runs out of memory.
 - `proof` of 6 frames took 3 min 10 s (first scene includes set build; warm frames ~5 s). `draft` of a 9 s film took 2 min 35 s. `sound` took 10 s.
 - One film at a time per machine is the safe promise.
 - No real person's likeness and no real brands inside the cartoon. The story must be true and fact-checked.

@@ -16,7 +16,9 @@ _final/
 *.mp4
 *.mov
 
-# macOS / editors
+# macOS / editors / Windows
 .DS_Store
+Thumbs.db
+desktop.ini
 .idea/
 .vscode/

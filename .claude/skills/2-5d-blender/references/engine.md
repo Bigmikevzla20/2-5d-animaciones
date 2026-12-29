@@ -44,4 +44,5 @@ Helpers: `letra` lettering, `exclama` exclamation mark, `poeira` dust, `confete`
 | Outlines vanish or `S` is not callable | a scene function overwrote a drawing helper; rename the scene |
 | A frame number is a tuple or string TypeError in sound | note helpers want a number, not a note name |
 | A huge blurred figure | someone is standing in the camera's path |
-| Files missing with no error on Windows | the path is too long |
+| Files missing with no error on Windows | path too long or non-ASCII (accents/emoji can break OpenCV and Blender); use `C:\shorts\name` |
+| `Blender not found` on Windows | installed outside `C:\Program Files\Blender Foundation`; set the `BLENDER` environment variable to `blender.exe` |
