@@ -1,0 +1,22 @@
+# engine, Python environment and render scratch (all rebuilt by setup / renders)
+.engine/
+.venv/
+__pycache__/
+*.pyc
+
+# projects are local work; the folder itself is kept
+projects/*
+!projects/.gitkeep
+
+# render junk inside projects if someone moves them
+_prova/
+_rascunho/
+_draft/
+_final/
+*.mp4
+*.mov
+
+# macOS / editors
+.DS_Store
+.idea/
+.vscode/

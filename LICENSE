@@ -1,0 +1,19 @@
+2-5d-animaciones
+
+This repository's instructions, skill and scripts are free to use, change and share.
+They are built around, and adapt in places, "Historias em codigo" by LABS (github.com/paullabs),
+with the workflow of 2-5d-skill by Trey (@treyscalez), and follow the same terms:
+
+- you may use this material to make videos, including monetized and client videos;
+- you may study, change and share it for free, with credit to github.com/paullabs (and to @treyscalez and github.com/Bigmikevzla20 when you reuse this repo);
+- you may not sell this material, whole or in part, as a product, course, skill, plugin or template;
+- you may not remove this notice.
+
+The engine itself is in the upstream submodule upstream/historias-em-codigo
+(github.com/paullabs/historias-em-codigo), with its own LICENSE (same terms), which applies to it.
+Setup downloads or copies it from its author's repository; it is not re-licensed here.
+
+Third-party components keep their own licenses. The Archivo Black font inside the engine uses the
+SIL Open Font License 1.1 (notice in the same folder).
+
+Provided as is, without warranty. You are responsible for the stories, voices and images you use.

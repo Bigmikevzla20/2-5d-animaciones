@@ -1,0 +1,3 @@
+[submodule "upstream/historias-em-codigo"]
+	path = upstream/historias-em-codigo
+	url = https://github.com/paullabs/historias-em-codigo.git
